@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# List the latest open, non-draft PRs that nobody has approved or requested changes on,
+# List the latest open, non-draft PRs that nobody has approved yet,
 # in repos you own or were added to as a collaborator.
 # Usage: pending_reviews.sh [count]   (default 10)
 set -euo pipefail
@@ -25,7 +25,7 @@ QUERY='
           nodes {
             number title url isDraft createdAt
             author { login }
-            reviews(states: [APPROVED, CHANGES_REQUESTED]) { totalCount }
+            reviews(states: [APPROVED]) { totalCount }
           }
         }
       }
