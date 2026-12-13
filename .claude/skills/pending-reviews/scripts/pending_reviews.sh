@@ -1,23 +1,24 @@
 #!/usr/bin/env bash
 # List the latest open, non-draft PRs that nobody has approved yet,
 # in repos you own or were added to as a collaborator.
-# Skips PRs whose latest reviews include one by any of the given emails.
-# Usage: pending_reviews.sh [count] [email ...]   (count default 10)
+# Skips PRs whose latest reviews include one by any of the given GitHub logins.
+# Usage: pending_reviews.sh [count] [login ...]   (count default 10; a leading @ is allowed)
 set -euo pipefail
 
-usage() { echo "Usage: /pending-reviews [count] [email ...]   (count: positive integer, default 10)" >&2; exit 2; }
+usage() { echo "Usage: /pending-reviews [count] [username ...]   (count: positive integer, default 10)" >&2; exit 2; }
 
 N=10
 if [[ $# -gt 0 && "$1" =~ ^[0-9]+$ ]]; then N="$1"; shift; fi
 [[ "$N" =~ ^[1-9][0-9]*$ ]] || usage
 
-# Emails to filter out, lowercased, as a jq array literal.
-EMAILS="["
-for e in "$@"; do
-  [[ "$e" =~ ^[^[:space:]@\"]+@[^[:space:]@\"]+$ ]] || { echo "Not an email: $e" >&2; usage; }
-  EMAILS+="\"$(printf '%s' "$e" | tr '[:upper:]' '[:lower:]')\","
+# GitHub logins to filter out, lowercased, as a jq array literal; matched against latestReviews author.login.
+LOGINS="["
+for u in "$@"; do
+  u="${u#@}"
+  [[ "$u" =~ ^[A-Za-z0-9-]+$ ]] || { echo "Not a GitHub username: $u" >&2; usage; }
+  LOGINS+="\"$(printf '%s' "$u" | tr '[:upper:]' '[:lower:]')\","
 done
-EMAILS="${EMAILS%,}]"
+LOGINS="${LOGINS%,}]"
 
 gh auth status >/dev/null 2>&1 || { echo "gh is not logged in. Run: gh auth login" >&2; exit 1; }
 
@@ -35,7 +36,7 @@ QUERY='
             number title url isDraft createdAt
             author { login }
             reviews(states: [APPROVED]) { totalCount }
-            latestReviews(first: 100) { nodes { author { ... on User { email } } } }
+            latestReviews(first: 100) { nodes { author { login } } }
           }
         }
       }
@@ -43,15 +44,15 @@ QUERY='
   }
 }'
 
-# Flatten, keep unapproved non-drafts not reviewed by the given emails, newest first, take N, print one line per PR + footer.
+# Flatten, keep unapproved non-drafts not reviewed by the given logins, newest first, take N, print one line per PR + footer.
 JQ='
 [ .data.viewer.repositories.nodes[]
   | .nameWithOwner as $repo
   | .pullRequests.nodes[]
   | select(.isDraft | not)
   | select(.reviews.totalCount == 0)
-  | select([.latestReviews.nodes[].author.email // "" | ascii_downcase]
-           | any(. as $e | '"$EMAILS"' | index($e)) | not)
+  | select([.latestReviews.nodes[].author.login // "" | ascii_downcase]
+           | any(. as $u | '"$LOGINS"' | index($u)) | not)
   | . + {repo: $repo} ]
 | sort_by(.createdAt) | reverse
 | . as $all
