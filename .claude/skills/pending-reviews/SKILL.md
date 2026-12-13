@@ -1,6 +1,6 @@
 ---
 name: pending-reviews
-description: "List the latest open GitHub PRs nobody has approved yet, in repos I own or collaborate on, skipping PRs the given GitHub users already reviewed. Usage: /pending-reviews [count] [username ...]"
+description: "List the latest open GitHub PRs nobody has approved yet, in repos I own or collaborate on, that nobody except the given GitHub users has reviewed. Usage: /pending-reviews [count] [username ...]"
 argument-hint: "[count] [username ...]"
 ---
 Run `bash .claude/skills/pending-reviews/scripts/pending_reviews.sh $ARGUMENTS` once, from the project root.
