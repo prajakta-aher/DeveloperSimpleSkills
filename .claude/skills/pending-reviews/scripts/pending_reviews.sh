@@ -17,7 +17,7 @@ QUERY='
 {
   viewer {
     repositories(first: 10, isArchived: false,
-                 orderBy: {field: UPDATED_AT, direction: DESC},
+                 orderBy: {field: UPDATED_AT, direction: ASC},
                  affiliations: [OWNER, COLLABORATOR]) {
       nodes {
         nameWithOwner
