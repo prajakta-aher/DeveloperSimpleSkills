@@ -21,7 +21,7 @@ QUERY='
                  affiliations: [OWNER, COLLABORATOR]) {
       nodes {
         nameWithOwner
-        pullRequests(states: OPEN, first: 20, orderBy: {field: CREATED_AT, direction: DESC}) {
+        pullRequests(states: OPEN, first: 20, orderBy: {field: CREATED_AT, direction: ASC}) {
           nodes {
             number title url isDraft createdAt
             author { login }
